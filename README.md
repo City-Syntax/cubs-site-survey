@@ -1,0 +1,58 @@
+# CUBS site survey
+
+Field site selection survey for CUBS (Cities of Tomorrow). Reviewers pick a 1st, 2nd and 3rd candidate
+play space in each of six HDB towns. They can add reasons and comments, then submit.
+
+## What is here
+
+| Path | What it is |
+|---|---|
+| `index.html` | Two-tab page: **Site selection** (the survey) and **Map explorer** |
+| `CUBS_Site_Selection_2026-12-16/CUBS_Site_Picker_2026-12-16.html` | The survey (self-contained, about 13 MB) |
+| `CUBS_GIS_2026-12-16/CUBS_Findings_and_Maps_2026-12-16.html` | Map explorer (about 18 MB) and its `demo_photos/` |
+| `apps-script/Code.gs` | Reference Google Apps Script that receives submissions into a Google Sheet |
+
+The pages are static. They run on any static host, such as GitHub Pages, and need no build step.
+Choices are saved in the reviewer's browser (`localStorage`), and both tabs share them.
+
+## How a submission reaches the team
+
+1. The reviewer adds their name, role and email, then presses **Submit and save CSV**.
+2. The page sends one `POST` to the Google Apps Script web app named in the picker's data
+   (`"submit":"https://script.google.com/macros/s/…/exec"`). The body is JSON:
+   `{"sent": "<ISO time>", "rows": [[name, role_or_organisation, email, town, choice, site, reason, type, comment, why, priorities], …]}`,
+   with 18 rows (6 towns × 3 choices).
+3. The Apps Script appends those rows to a Google Sheet. File > Download > CSV gives every response.
+4. The reviewer's browser also downloads a CSV copy of their answers as a backup.
+
+**Limitation:** the page sends with `mode: 'no-cors'`, so it cannot read the script's reply. It shows
+"Submitted. Thank you" whenever the request leaves the browser, even if the script failed. Before
+sending the link out, make a test submission and check that it appears in the Sheet.
+
+## Setting up or checking the Apps Script
+
+The URL in the page must point to a live deployment with **Who has access: Anyone**. If it is
+limited to your Google account or organisation, outside reviewers' submissions are lost without an
+error. The steps are at the top of `apps-script/Code.gs`. Quick check: open the `/exec` URL in a
+private window.
+
+- With `Code.gs`, it says *CUBS survey endpoint is live*.
+- With a script that has no `doGet`, it says *Script function not found: doGet*. That still means
+  the deployment is public.
+- If it asks you to sign in, access is not set to *Anyone*.
+
+To change the URL, replace the `"submit":"…"` value in the picker HTML (it appears once).
+
+## Google place photos (turned off in this public copy)
+
+The original build had a Google Maps Platform API key (`"gk"`) for live Google place photos, marked
+"internal builds only". This repository is public, so the key was replaced with `""`. Without it, the
+pages simply skip Google photos; everything else works. To bring them back, first restrict the key in
+Google Cloud Console. Set *Application restrictions* to the site's address (HTTP referrers) and *API
+restrictions* to Places API (New). Then put it back in both HTML files.
+
+## Hosting on GitHub Pages
+
+Settings > Pages > Build and deployment > *Deploy from a branch*. Pick the branch and `/ (root)`.
+The site appears at `https://<org>.github.io/cubs-site-survey/`. `.nojekyll` makes Pages serve the
+files as they are.
