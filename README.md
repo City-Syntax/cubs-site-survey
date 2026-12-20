@@ -60,7 +60,7 @@ private window.
 - With `Code.gs`, it says *CUBS survey endpoint is live*.
 - With a script that has no `doGet`, it says *Script function not found: doGet*. That still means
   the deployment is public.
-- If it asks you to sign in, access is not set to *Anyone*.
+- If it asks you to sign in, or says *You need access*, the deployment is not public.
 
 To change the URL, replace the `"submit":"…"` value in the picker HTML (it appears once).
 
@@ -74,6 +74,6 @@ restrictions* to Places API (New). Then put it back in both HTML files.
 
 ## Hosting on GitHub Pages
 
-Settings > Pages > Build and deployment > *Deploy from a branch*. Pick the branch and `/ (root)`.
-The site appears at `https://<org>.github.io/cubs-site-survey/`. `.nojekyll` makes Pages serve the
+Settings > Pages > Build and deployment > *Deploy from a branch*: `main`, `/ (root)`.
+The site is at https://city-syntax.github.io/cubs-site-survey/. `.nojekyll` makes Pages serve the
 files as they are.
