@@ -41,6 +41,12 @@ sending the link out, make a test submission and check that it appears in the Sh
 
 ## Setting up or checking the Apps Script
 
+`apps-script/Code.gs` can be pasted over the script you already have. It keeps the same URL if you
+use *Manage deployments > Edit > New version*. It writes all 13 columns plus `received_at` to the
+first tab, and fills in the missing header cells. It stores formula-looking text (`=…`, `+…`, `-…`, `@…`)
+as plain text, and replies `{"ok":true,"id":…}` or `{"ok":false,"error":…}`. The script that was in use
+until December 2026 kept only the first 11 columns, so it dropped `submission_id` and `submitted_at_sgt`.
+
 The URL in the page must point to a live deployment with **Who has access: Anyone**. If it is
 limited to your Google account or organisation, outside reviewers' submissions are lost without an
 error. The steps are at the top of `apps-script/Code.gs`. Quick check: open the `/exec` URL in a

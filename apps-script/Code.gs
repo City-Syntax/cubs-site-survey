@@ -9,21 +9,22 @@
  * followed by received_at (the time Google received it).
  * A reviewer who submits again adds 18 new rows with a new submission_id: keep the latest per email.
  *
- * Setup (once):
- *   1. Create a Google Sheet. Extensions > Apps Script. Paste this file. Save.
- *   2. Optional: set NOTIFY_EMAIL below to get an email with a CSV of each submission.
- *   3. Deploy > New deployment > type "Web app".
- *        Execute as: Me.   Who has access: Anyone.   (Anything else and submissions fail silently.)
- *   4. Copy the Web app URL (ends in /exec). It must match the "submit" URL inside
- *      CUBS_Site_Selection_2026-12-16/CUBS_Site_Picker_2026-12-16.html.
- *   5. Open the /exec URL in a private browser window: it should say "CUBS survey endpoint is live".
+ * To replace the script that already receives the survey (keeps the same URL):
+ *   1. Open your responses Sheet > Extensions > Apps Script. Select all of the old code, paste this file
+ *      over it, Save. (If the script is not attached to the Sheet, set SPREADSHEET_ID below.)
+ *   2. Deploy > Manage deployments > select the active Web app > Edit (pencil) > Version: New version >
+ *      Deploy. Allow the permissions it asks for. Do NOT use "New deployment": that makes a new URL.
+ *   3. Open the /exec URL in a private browser window: it should say "CUBS survey endpoint is live".
  *
- * When you change this code: Deploy > Manage deployments > Edit (pencil) > Version: New version.
- * That keeps the same URL. "New deployment" makes a NEW URL, and the page would need updating.
+ * New setup from scratch: create a Sheet > Extensions > Apps Script > paste > Save >
+ * Deploy > New deployment > Web app, Execute as: Me, Who has access: Anyone. Put the /exec URL in the
+ * "submit" value inside CUBS_Site_Selection_2026-12-16/CUBS_Site_Picker_2026-12-16.html.
+ * Access must be "Anyone": anything else and submissions fail without an error on the page.
  */
 
-var SHEET_NAME = 'Responses';
-var NOTIFY_EMAIL = '';            // e.g. 'team@example.org'; leave '' for no email
+var SHEET_NAME = '';               // tab to write to; '' = the first tab (where responses already are)
+var SPREADSHEET_ID = '';           // only for a script not attached to the Sheet: the ID from the Sheet's URL
+var NOTIFY_EMAIL = '';             // e.g. 'team@example.org' for an email with a CSV of each submission
 var HEADER = ['name', 'role_or_organisation', 'email', 'town', 'choice', 'site', 'reason', 'type',
               'comment', 'why', 'priorities', 'submission_id', 'submitted_at_sgt', 'received_at'];
 var COLS = 13, MAX_ROWS = 60, MAX_CELL = 5000;
@@ -59,10 +60,20 @@ function doGet() {
   return ContentService.createTextOutput('CUBS survey endpoint is live');
 }
 
+function book() {
+  return SPREADSHEET_ID ? SpreadsheetApp.openById(SPREADSHEET_ID) : SpreadsheetApp.getActiveSpreadsheet();
+}
+
 function sheet() {
-  var ss = SpreadsheetApp.getActiveSpreadsheet();
-  var sh = ss.getSheetByName(SHEET_NAME) || ss.insertSheet(SHEET_NAME);
-  if (sh.getLastRow() === 0) { sh.appendRow(HEADER); sh.setFrozenRows(1); }
+  var ss = book();
+  var sh = SHEET_NAME ? (ss.getSheetByName(SHEET_NAME) || ss.insertSheet(SHEET_NAME)) : ss.getSheets()[0];
+  if (sh.getMaxColumns() < HEADER.length) sh.insertColumnsAfter(sh.getMaxColumns(), HEADER.length - sh.getMaxColumns());
+  if (sh.getLastRow() === 0) { sh.appendRow(HEADER); sh.setFrozenRows(1); return sh; }
+  // an existing sheet with the old 11 headers: fill in the missing header cells, leave the rest alone
+  var top = sh.getRange(1, 1, 1, HEADER.length).getValues()[0];
+  if (String(top[0]).trim() === 'name') {
+    for (var i = 0; i < HEADER.length; i++) if (top[i] === '') sh.getRange(1, i + 1).setValue(HEADER[i]);
+  }
   return sh;
 }
 
@@ -84,7 +95,7 @@ function notify(id, out) {
     to: NOTIFY_EMAIL,
     subject: 'CUBS site survey: new submission from ' + who,
     body: 'New submission ' + id + ' from ' + who + ' (' + (out[0][2] || 'no email') + ').\n' +
-          'All responses: ' + SpreadsheetApp.getActiveSpreadsheet().getUrl(),
+          'All responses: ' + book().getUrl(),
     attachments: [Utilities.newBlob('\ufeff' + csv, 'text/csv', 'CUBS_submission_' + id + '.csv')]
   });
 }
