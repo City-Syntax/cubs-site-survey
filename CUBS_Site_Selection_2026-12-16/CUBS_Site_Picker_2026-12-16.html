@@ -1128,9 +1128,12 @@ function drawSummary(){var h='<table><thead><tr><th>Town<\/th><th>1st choice<\/t
  document.getElementById('sum').innerHTML=h+'<\/tbody><\/table>'}
 document.getElementById('sum').addEventListener('input',function(e){if(e.target.dataset.z!=null){S.c[e.target.dataset.z]=e.target.value;save()}});
 ['who','org','em'].forEach(function(k){var el=document.getElementById(k);el.value=S[k];el.addEventListener('input',function(){S[k]=el.value;save()})});
-function rows(){var r=[['name','role_or_organisation','email','town','choice','site','reason','type','comment','why','priorities']],pr=S.rank.map(rkLabel).join(' > ');
- D.zones.forEach(function(z,i){var p=S.p[i]||{};[1,2,3].forEach(function(n){var c=byId(p[n]);r.push([S.who,S.org,S.em,z,n,c?c.name:'',c?c.reason:'',c?c.type:'',S.c[i]||'',c?whyText(c.id):'',pr])})});return r}
-document.getElementById('dl').onclick=function(){var csv=rows().map(function(r){return r.map(function(x){x=String(x==null?'':x);if(/^[=+@]/.test(x))x="'"+x;return /[",\n]/.test(x)?'"'+x.replace(/"/g,'""')+'"':x}).join(',')}).join('\n');
+// one ID and time per submission, shared by every row of it and by its CSV copy; time is Singapore time (UTC+8)
+var SUB=null;function newSub(){var id='';try{id=crypto.randomUUID().replace(/-/g,'').slice(0,10)}catch(e){}if(!id)id=(Date.now().toString(36)+Math.random().toString(36).slice(2,6)).slice(-10);
+ SUB={id:id,t:new Date(Date.now()+8*36e5).toISOString().slice(0,19).replace('T',' ')};return SUB}
+function rows(){var u=SUB||newSub(),r=[['name','role_or_organisation','email','town','choice','site','reason','type','comment','why','priorities','submission_id','submitted_at_sgt']],pr=S.rank.map(rkLabel).join(' > ');
+ D.zones.forEach(function(z,i){var p=S.p[i]||{};[1,2,3].forEach(function(n){var c=byId(p[n]);r.push([S.who,S.org,S.em,z,n,c?c.name:'',c?c.reason:'',c?c.type:'',S.c[i]||'',c?whyText(c.id):'',pr,u.id,u.t])})});return r}
+document.getElementById('dl').onclick=function(k){if(k!==true)newSub();var csv=rows().map(function(r){return r.map(function(x){x=String(x==null?'':x);if(/^[=+@]/.test(x))x="'"+x;return /[",\n]/.test(x)?'"'+x.replace(/"/g,'""')+'"':x}).join(',')}).join('\n');
  var a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv'}));a.download='CUBS_site_selection_'+(S.who||'reviewer').replace(/\W+/g,'_')+'.csv';document.body.appendChild(a);a.click();a.remove()};
 document.getElementById('cp').onclick=function(){var t=rows().slice(1).map(function(r){return r[3]+' '+r[4]+': '+(r[5]||'–')+(r[9]?' ('+r[9]+')':'')}).join('\n')+(S.rank.length?'\nWhat matters most: '+S.rank.map(rkLabel).join(' > '):'');
  navigator.clipboard.writeText((S.who?S.who+(S.org?', '+S.org:'')+(S.em?', '+S.em:'')+'\n':'')+t).then(function(){var b=document.getElementById('cp');b.textContent='Copied';setTimeout(function(){b.textContent='Copy text'},1500)})};
@@ -1140,10 +1143,10 @@ if(D.submit){var sb=document.getElementById('send'),dl=document.getElementById('
   if(!S.who.trim()){alert('Please add your name first.');document.getElementById('who').focus();return}
   if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test((S.em||'').trim())){alert('Please add your email address, so the team can follow up.');document.getElementById('em').focus();return}
   if(!n&&!S.rank.length&&!Object.keys(S.c).some(function(k){return (S.c[k]||'').trim()})){alert('Please choose at least one site or add a comment.');return}
-  sb.disabled=true;sb.textContent='Submitting…';
+  newSub();r=rows();sb.disabled=true;sb.textContent='Submitting…';
   fetch(D.submit,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({sent:new Date().toISOString(),rows:r.slice(1)})})
-   .then(function(){dl.onclick();sb.textContent='Submitted. Thank you';setTimeout(function(){sb.textContent='Submit and save CSV';sb.disabled=false},4000)})
-   .catch(function(){dl.onclick();sb.textContent='Submit and save CSV';sb.disabled=false;alert('Could not submit. The CSV file has been saved: please email it to the team.')})}}
+   .then(function(){dl.onclick(true);sb.textContent='Submitted. Thank you';setTimeout(function(){sb.textContent='Submit and save CSV';sb.disabled=false},4000)})
+   .catch(function(){dl.onclick(true);sb.textContent='Submit and save CSV';sb.disabled=false;alert('Could not submit. The CSV file has been saved: please email it to the team.')})}}
 document.getElementById('clr').onclick=function(){if(!confirm('Clear all selections and comments?'))return;S.p={};S.c={};S.why={};S.rank=[];save();drawCards();drawTabs();drawSummary();drawRank();drawPanel()};
 // ---------- first-visit guide: five short steps, each pointing at one part of the page; shown once, reopened with "How to use this page"
 var TOUR_KEY='cubs_site_picker_guide',TS=[

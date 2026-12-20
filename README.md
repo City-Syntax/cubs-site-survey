@@ -20,10 +20,20 @@ Choices are saved in the reviewer's browser (`localStorage`), and both tabs shar
 1. The reviewer adds their name, role and email, then presses **Submit and save CSV**.
 2. The page sends one `POST` to the Google Apps Script web app named in the picker's data
    (`"submit":"https://script.google.com/macros/s/…/exec"`). The body is JSON:
-   `{"sent": "<ISO time>", "rows": [[name, role_or_organisation, email, town, choice, site, reason, type, comment, why, priorities], …]}`,
+   `{"sent": "<ISO time>", "rows": [[name, role_or_organisation, email, town, choice, site, reason, type, comment, why, priorities, submission_id, submitted_at_sgt], …]}`,
    with 18 rows (6 towns × 3 choices).
 3. The Apps Script appends those rows to a Google Sheet. File > Download > CSV gives every response.
-4. The reviewer's browser also downloads a CSV copy of their answers as a backup.
+4. The reviewer's browser also downloads a CSV copy of their answers as a backup. The copy has the
+   same `submission_id`, so a CSV that someone emails in can be matched against the Sheet.
+
+### Reading the responses
+
+- `submission_id` is the same on all 18 rows of one submission. `submitted_at_sgt` is when the reviewer
+  pressed Submit, in Singapore time, taken from their device's clock.
+- Reviewers may submit again to change their answers. Each submission adds 18 new rows with a new ID.
+  Keep only the latest `submission_id` for each email.
+- Drop rows with an empty `site`: they are choices the reviewer left blank.
+- `comment` is repeated on a town's 3 rows, and `priorities` on all 18 rows. Count each once.
 
 **Limitation:** the page sends with `mode: 'no-cors'`, so it cannot read the script's reply. It shows
 "Submitted. Thank you" whenever the request leaves the browser, even if the script failed. Before

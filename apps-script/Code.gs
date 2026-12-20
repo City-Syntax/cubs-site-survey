@@ -2,9 +2,12 @@
  * CUBS site survey: receives submissions from the site picker and stores them in a Google Sheet.
  *
  * The site picker sends one POST per submission, body = JSON text:
- *   { "sent": "<ISO time>", "rows": [ [name, role_or_organisation, email, town, choice,
- *                                       site, reason, type, comment, why, priorities], ... ] }
+ *   { "sent": "<ISO time>", "rows": [ [name, role_or_organisation, email, town, choice, site, reason,
+ *                                       type, comment, why, priorities, submission_id, submitted_at_sgt], ... ] }
  * (18 rows: 6 towns x 3 choices; empty choices have an empty site.)
+ * Rows are written in the order sent, so the Sheet's columns match the CSV copy the reviewer saves,
+ * followed by received_at (the time Google received it).
+ * A reviewer who submits again adds 18 new rows with a new submission_id: keep the latest per email.
  *
  * Setup (once):
  *   1. Create a Google Sheet. Extensions > Apps Script. Paste this file. Save.
@@ -21,9 +24,9 @@
 
 var SHEET_NAME = 'Responses';
 var NOTIFY_EMAIL = '';            // e.g. 'team@example.org'; leave '' for no email
-var HEADER = ['submission_id', 'received_at', 'sent_at', 'name', 'role_or_organisation', 'email',
-              'town', 'choice', 'site', 'reason', 'type', 'comment', 'why', 'priorities'];
-var COLS = 11, MAX_ROWS = 60, MAX_CELL = 5000;
+var HEADER = ['name', 'role_or_organisation', 'email', 'town', 'choice', 'site', 'reason', 'type',
+              'comment', 'why', 'priorities', 'submission_id', 'submitted_at_sgt', 'received_at'];
+var COLS = 13, MAX_ROWS = 60, MAX_CELL = 5000;
 
 function doPost(e) {
   var lock = LockService.getScriptLock();
@@ -31,13 +34,15 @@ function doPost(e) {
     var data = JSON.parse((e && e.postData && e.postData.contents) || '{}');
     var rows = data.rows;
     if (!Array.isArray(rows) || !rows.length || rows.length > MAX_ROWS) return reply({ ok: false, error: 'bad rows' });
-    var id = Utilities.getUuid().slice(0, 8), now = new Date(), sent = clean(data.sent);
+    var now = new Date(), fallbackId = Utilities.getUuid().replace(/-/g, '').slice(0, 10);
     var out = rows.map(function (r) {
       if (!Array.isArray(r)) r = [];
       var cells = [];
       for (var i = 0; i < COLS; i++) cells.push(clean(r[i]));
-      return [id, now, sent].concat(cells);
+      if (!cells[11]) cells[11] = fallbackId;   // older page versions sent no ID
+      return cells.concat([now]);
     });
+    var id = out[0][11];
     lock.waitLock(20000);
     var sh = sheet();
     sh.getRange(sh.getLastRow() + 1, 1, out.length, HEADER.length).setValues(out);
@@ -74,11 +79,11 @@ function notify(id, out) {
       return /[",\n]/.test(x) ? '"' + x.replace(/"/g, '""') + '"' : x;
     }).join(',');
   }).join('\n');
-  var who = out[0][3] || 'someone';
+  var who = out[0][0] || 'someone';
   MailApp.sendEmail({
     to: NOTIFY_EMAIL,
     subject: 'CUBS site survey: new submission from ' + who,
-    body: 'New submission ' + id + ' from ' + who + ' (' + (out[0][5] || 'no email') + ').\n' +
+    body: 'New submission ' + id + ' from ' + who + ' (' + (out[0][2] || 'no email') + ').\n' +
           'All responses: ' + SpreadsheetApp.getActiveSpreadsheet().getUrl(),
     attachments: [Utilities.newBlob('\ufeff' + csv, 'text/csv', 'CUBS_submission_' + id + '.csv')]
   });
