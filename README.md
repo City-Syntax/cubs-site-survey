@@ -64,13 +64,13 @@ private window.
 
 To change the URL, replace the `"submit":"…"` value in the picker HTML (it appears once).
 
-## Google place photos (turned off in this public copy)
+## Google place photos
 
-The original build had a Google Maps Platform API key (`"gk"`) for live Google place photos, marked
-"internal builds only". This repository is public, so the key was replaced with `""`. Without it, the
-pages simply skip Google photos; everything else works. To bring them back, first restrict the key in
-Google Cloud Console. Set *Application restrictions* to the site's address (HTTP referrers) and *API
-restrictions* to Places API (New). Then put it back in both HTML files.
+The pages show live Google place photos using a Google Maps Platform API key (`"gk"`, once in each HTML file).
+The key is restricted in Google Cloud Console to this site (HTTP referrer `https://city-syntax.github.io/*`)
+and to Places API (New) only, with daily caps of 1,000 place lookups and 1,000 photos. Copies opened from a
+file on a computer cannot use it, so they show no Google photos; everything else works. Photos are credited
+on the pages (Google Maps contributors, and PlaySG for the playground photos).
 
 ## Hosting on GitHub Pages
 
